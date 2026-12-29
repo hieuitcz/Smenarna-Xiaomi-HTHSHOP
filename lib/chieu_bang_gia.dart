@@ -2,8 +2,9 @@
 // (app slide ảnh đang chạy ok trên máy này): cửa sổ thứ hai của
 // chính app đổi tiền, chạy như tiến trình phụ --bang-gia, hiện
 // 1 ảnh bảng giá duy nhất (bố cục Slide Bảng Giá) toàn màn hình,
-// mờ dần chuyển sang chính bảng đó mỗi 10 giây như slide đổi
-// hình để tivi không tắt hình tĩnh. Bỏ hẳn cơ chế chiếu cũ
+// vẽ lại toàn khung tức thì mỗi 10 giây (không mờ dần, không
+// sáng-tối) như slide đổi hình để tivi không tắt hình tĩnh.
+// Bỏ hẳn cơ chế chiếu cũ
 // (watchdog/GDI/WARP/thở sáng-tối của bản Směnárna thường).
 import 'dart:async';
 import 'dart:convert';
@@ -258,9 +259,9 @@ Future<Rect?> datCuaSoBangGia(String manChieu) async {
 }
 
 /// Màn bảng giá toàn màn hình kiểu slide quảng cáo: 1 ảnh bảng
-/// giá duy nhất, AnimatedSwitcher mờ dần 1 giây sang chính bảng
-/// đó mỗi 10 giây (như slide ảnh đổi hình), đọc lại dữ liệu mỗi
-/// giây nên sửa tỉ giá là bảng đổi theo, Esc đóng cửa sổ.
+/// giá duy nhất, vẽ lại toàn khung tức thì mỗi 10 giây (không
+/// mờ dần cho đỡ chói mắt), đọc lại dữ liệu mỗi giây nên sửa
+/// tỉ giá là bảng đổi theo, Esc đóng cửa sổ.
 class ManBangGia extends StatefulWidget {
   final String duongDanDuLieu;
   final String manChieu;
@@ -343,17 +344,13 @@ class _ManBangGiaState extends State<ManBangGia> {
           },
           child: Container(
             color: const Color(0xFFEEF0F8),
-            child: AnimatedSwitcher(
-              duration: const Duration(seconds: 1),
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              child: RateBoard(
-                key: ValueKey(
-                  '$_lanDoiKhung-${bangGia.currencies.map((c) => '${c.code}${c.buy}/${c.sell}').join(',')}',
-                ),
-                settings: bangGia,
-                date: DateTime.now(),
+            // Đổi key mỗi 10 giây: vẽ lại toàn khung tức thì,
+            // không hiệu ứng mờ dần/sáng-tối (anh bảo chói mắt).
+            child: RepaintBoundary(
+              key: ValueKey(
+                '$_lanDoiKhung-${bangGia.currencies.map((c) => '${c.code}${c.buy}/${c.sell}').join(',')}',
               ),
+              child: RateBoard(settings: bangGia, date: DateTime.now()),
             ),
           ),
         ),
