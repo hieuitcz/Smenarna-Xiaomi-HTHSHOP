@@ -1,0 +1,98 @@
+# Tên app: Đổi tiền by Hiếu Lê — app đổi tiền Směnárna cho quầy.
+# Chạy trên Windows, offline hoàn toàn, dữ liệu local JSON trong AppData.
+name: doi_tien_bang_gia
+description: "App đổi tiền Směnárna — Mua/Bán ngoại tệ USD, EUR, GBP"
+# Không đăng app này lên pub.dev.
+publish_to: 'none'
+
+# Số phiên bản: CI truyền --build-name=1.0.<số bản> khi build.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Biểu tượng kiểu iOS.
+  cupertino_icons: ^1.0.8
+
+  # Băm PIN chủ bằng SHA-256 (chỉ lưu hash, không lưu PIN gốc).
+  crypto: ^3.0.0
+
+  # Gọi WinHTTP / đọc kho chứng chỉ hệ thống của Windows (lib/cap_nhat.dart
+  # + lib/windows_http.dart + lib/windows_cert_store.dart): máy cửa hàng
+  # ký lại HTTPS nên HttpClient của Dart báo CERTIFICATE_VERIFY_FAILED.
+  ffi: ^2.2.0
+
+  # In phiếu 80mm + báo cáo PDF: vẽ PDF rồi gửi ra máy in.
+  printing: ^5.14.0
+  pdf: ^3.11.0
+
+  # Đường dẫn lưu dữ liệu local (AppData trên Windows) và xuất file.
+  path_provider: ^2.1.5
+  window_manager: ^0.5.2
+  screen_retriever: ^0.2.2
+
+  # Mở liên kết liên hệ trong popup Giới thiệu (Facebook / gọi điện /
+  # gửi mail) — giống app chấm công.
+  url_launcher: ^6.3.0
+
+# Ép phiên bản của các package gián tiếp (transitive).
+dependency_overrides:
+  # image 4.11.0 (kéo vào qua pdf/printing) gọi
+  # ZLibDecoder.decodeLazy — hàm này chỉ có từ Dart 3.10, trong khi
+  # workflow build dùng Flutter stable 3.35.7 (Dart 3.9.2) nên build
+  # Windows lỗi ở png_decoder.dart. Ghim về 4.5.4: SDK >=3.0.0 <4.0.0
+  # (tương thích Dart 3.9), không dùng decodeLazy (dùng decodeBytes),
+  # và vẫn thỏa yêu cầu image ^4.1.0 của pdf 3.11.0.
+  # Bỏ ghim khi workflow lên Flutter/Dart 3.10 trở lên.
+  image: 4.5.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    # Ảnh mẫu chính thức tiền cũ (ECB / uscurrency.gov / Ngân hàng
+    # Anh) cho popup hướng dẫn nhân viên xem offline.
+    - assets/tien-cu/
+    # Ảnh cờ Mỹ / châu Âu / Anh cho bảng tỷ giá (PNG nhỏ, xem offline).
+    # Windows không hiện được cờ emoji nên dùng ảnh thật.
+    - assets/co/
+
+  # Font chữ đóng gói sẵn trong app để in đúng dấu tiếng Séc
+  # (č, ř, ž, š, ě...) cả khi máy in offline. Font Liberation
+  # (giấy phép SIL Open Font License) lấy từ app In Mác Giá.
+  fonts:
+    # Font Lexend giống app chấm công (mặc định của app).
+    - family: Lexend
+      fonts:
+        - asset: assets/fonts/Lexend-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Lexend-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Lexend-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Lexend-SemiBold.ttf
+          weight: 700
+    - family: LiberationSans
+      fonts:
+        - asset: assets/fonts/LiberationSans-Regular.ttf
+        - asset: assets/fonts/LiberationSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/LiberationSans-Italic.ttf
+          style: italic
+    - family: LiberationSerif
+      fonts:
+        - asset: assets/fonts/LiberationSerif-Regular.ttf
+        - asset: assets/fonts/LiberationSerif-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/LiberationSerif-Italic.ttf
+          style: italic

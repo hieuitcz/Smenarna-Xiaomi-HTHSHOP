@@ -1,0 +1,51 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build windows --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define=APP_BUILD_NUMBER=${{ github.run_number }}
+      - name: Bundle VC++ runtime DLLs (may chua co VC++ van chay duoc)
+        shell: pwsh
+        run: |
+          $dst = "build\windows\x64\runner\Release"
+          foreach ($dll in @("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll","concrt140.dll")) {
+            $src = "C:\Windows\System32\$dll"
+            if (Test-Path $src) { Copy-Item $src $dst; Write-Host "copied $dll" }
+            elseif ($dll -ne "concrt140.dll") { throw "Missing $src on runner" }
+          }
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss /DMyAppVersion="1.0.${{ github.run_number }}"
+          Copy-Item installer-output\SmenarnaXiaomiHTHSHOP-Setup.exe SmenarnaXiaomiHTHSHOP-Setup-1.0.${{ github.run_number }}.exe
+          Copy-Item installer-output\SmenarnaXiaomiHTHSHOP-Setup.exe SmenarnaXiaomiHTHSHOP-Setup-windows-${{ github.run_number }}.exe
+      - name: Dong goi ban release
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SmenarnaXiaomiHTHSHOP-1.0.${{ github.run_number }}.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-${{ github.run_number }}
+          name: Smenarna Xiaomi HTHSHOP 1.0.${{ github.run_number }}
+          files: |
+            SmenarnaXiaomiHTHSHOP-1.0.${{ github.run_number }}.zip
+            SmenarnaXiaomiHTHSHOP-Setup-1.0.${{ github.run_number }}.exe
+            SmenarnaXiaomiHTHSHOP-Setup-windows-${{ github.run_number }}.exe
